@@ -1,11 +1,11 @@
 'use strict';
-const VERSION='048';
+const VERSION='049';
 const SCOPE=self.registration.scope;
 const PREFIX='trainlogplus-pwa:'+SCOPE+':';
 const CACHE=PREFIX+VERSION;
 const INDEX=new URL('index.html',SCOPE).href;
-const FILES=['./','./index.html','./app.js?v=048','./db.js?v=048','./manifest.json','./icon-192.png','./icon-192.png?v=048','./icon-512.png'].map(p=>new URL(p,SCOPE).href);
-const APP=new URL('app.js?v=048',SCOPE).href;
+const FILES=['./','./index.html','./app.js?v=049','./db.js?v=049','./manifest.json','./icon-192.png','./icon-192.png?v=049','./icon-512.png'].map(p=>new URL(p,SCOPE).href);
+const APP=new URL('app.js?v=049',SCOPE).href;
 // An incomplete deployment must not replace the last working offline version.
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
@@ -13,7 +13,7 @@ self.addEventListener('install',event=>{
    const cache=await caches.open(CACHE);
    await cache.addAll(FILES.map(url=>new Request(url,{cache:'reload'})));
    const index=await cache.match(INDEX),app=await cache.match(APP);
-   if(!index||!app||!(await index.text()).includes('app.js?v=048')||!(await app.text()).includes('const APP_VERSION=\'0.4.8\''))throw new Error('Incomplete TrainLog+ release');
+   if(!index||!app||!(await index.text()).includes('app.js?v=049')||!(await app.text()).includes('const APP_VERSION=\'0.4.9\''))throw new Error('Incomplete TrainLog+ release');
    // Do not force activation while an existing version is in use.
   }catch(error){await caches.delete(CACHE);throw error}
  })());
