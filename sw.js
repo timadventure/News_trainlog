@@ -1,1 +1,39 @@
-const CACHE='trainlog-plus-v044';const FILES=['./','./index.html','./app.js?v=044','./db.js?v=044','./manifest.json','./icon-192.png','./icon-192.png?v=044','./icon-512.png'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('trainlog-plus-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;e.respondWith(fetch(e.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy)).catch(()=>{});}return r}).catch(async()=>await caches.match(e.request)||(e.request.mode==='navigate'?await caches.match('./index.html'):Response.error())||Response.error()))});
+'use strict';
+const VERSION='048';
+const SCOPE=self.registration.scope;
+const PREFIX='trainlogplus-pwa:'+SCOPE+':';
+const CACHE=PREFIX+VERSION;
+const INDEX=new URL('index.html',SCOPE).href;
+const FILES=['./','./index.html','./app.js?v=048','./db.js?v=048','./manifest.json','./icon-192.png','./icon-192.png?v=048','./icon-512.png'].map(p=>new URL(p,SCOPE).href);
+const APP=new URL('app.js?v=048',SCOPE).href;
+// An incomplete deployment must not replace the last working offline version.
+self.addEventListener('install',event=>{
+ event.waitUntil((async()=>{
+  try{
+   const cache=await caches.open(CACHE);
+   await cache.addAll(FILES.map(url=>new Request(url,{cache:'reload'})));
+   const index=await cache.match(INDEX),app=await cache.match(APP);
+   if(!index||!app||!(await index.text()).includes('app.js?v=048')||!(await app.text()).includes('const APP_VERSION=\'0.4.8\''))throw new Error('Incomplete TrainLog+ release');
+   // Do not force activation while an existing version is in use.
+  }catch(error){await caches.delete(CACHE);throw error}
+ })());
+});
+self.addEventListener('activate',event=>{
+ event.waitUntil((async()=>{
+  // Scope-specific cache cleanup; never touch IndexedDB or other repositories.
+  const names=await caches.keys();
+  await Promise.all(names.filter(n=>n.startsWith(PREFIX)&&n!==CACHE).map(n=>caches.delete(n)));
+  await self.clients.claim();
+ })());
+});
+self.addEventListener('fetch',event=>{
+ const req=event.request;if(req.method!=='GET')return;
+ const url=new URL(req.url);
+ const isHome=req.mode==='navigate'&&(url.origin+url.pathname===SCOPE||url.origin+url.pathname===INDEX);
+ if(!isHome&&!FILES.includes(url.href))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE);
+  const cached=await cache.match(isHome?INDEX:req);
+  return cached||fetch(req);
+ })());
+});
